@@ -1,0 +1,33 @@
+---
+description: Comment style - one short, explanatory line placed above the code it explains
+globs: **/*.ts, **/*.tsx, **/*.js, **/*.mjs, **/*.cjs
+alwaysApply: false
+---
+
+# Comments
+
+Every comment is **one short line, on its own line, directly above** the code it explains.
+
+- One line only: no multi-line `/* */` blocks and no stacked `//` lines. Keep it under ~90 characters.
+- Above the code, never trailing at the end of a code line.
+- Explain _why_: a constraint, trade-off, or non-obvious behaviour. Never restate _what_ the code does.
+- If it needs more than one line, the code is unclear: rename, extract a function, or move the
+  detail to the README.
+- Exported APIs may use a one-line `/** … */` above the declaration (it shows in editor hovers).
+- Directives are exempt: `/// <reference …>`, `// @ts-expect-error <reason>`, `// eslint-disable-next-line <rule> -- <reason>`.
+- Delete comments that become stale; never comment out code (use Git history).
+
+```ts
+// ❌ Multi-line, or restates the code
+/**
+ * Sets the timeout to five seconds
+ * and then calls fetch.
+ */
+const timeoutMs = 5_000; // five seconds
+
+// ✅ One line above, explains why
+// The API's p99 latency is ~2s; 5s leaves headroom without hanging the UI.
+const timeoutMs = 5_000;
+```
+
+Enforced by the `local/single-line-comments` ESLint rule (`bun run lint`).

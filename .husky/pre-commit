@@ -1,0 +1,17 @@
+export PATH="$HOME/.bun/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+# Block environment files, even when force-added past .gitignore.
+env_files=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$' || true)
+if [ -n "$env_files" ]; then
+    echo "pre-commit: refusing to commit environment files:"
+    echo "$env_files"
+    exit 1
+fi
+
+# Block private keys pasted into any staged file.
+if git diff --cached --diff-filter=ACMR -U0 | grep -E '^\+' | grep -qE -- '-----BEGIN ([A-Z]+ )?PRIVATE KEY-----'; then
+    echo "pre-commit: refusing to commit a private key."
+    exit 1
+fi
+
+bunx lint-staged

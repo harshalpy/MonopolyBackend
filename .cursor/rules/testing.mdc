@@ -1,0 +1,23 @@
+---
+description: How to write and run backend tests (bun:test + Supertest)
+globs: tests/**/*.ts, src/**/*.ts
+alwaysApply: false
+---
+
+# Testing
+
+- Runner: `bun:test` (`describe`, `test`, `expect` from `"bun:test"`). HTTP: Supertest against
+  `createApp(...)`, never a listening server.
+- `tests/unit/`: no network, database, or Redis. Use `buildTestApp(overrides)` from
+  `tests/helpers.ts`; simulate outages with `checkDatabase: failing("…")` / `checkRedis: failing("…")`.
+- `tests/integration/`: real PostgreSQL and Redis from `DATABASE_URL` / `REDIS_URL`. Each test
+  cleans up what it creates and closes any client it opens; never flush or drop shared data.
+- Every behaviour change ships with a test. A new route covers success, invalid input, and
+  error paths, and asserts the documented error body shape.
+- Fixing a bug: write the failing test first, then the fix.
+- Test behaviour through public APIs, not private helpers or implementation details.
+- Always `await` async assertions. Prefer `const error = await promise.catch((e: unknown) => e)`
+  then assert on `error`; an un-awaited `expect(...).rejects` passes vacuously.
+- Never put real credentials in tests; use obvious placeholders.
+
+Run: `bun run test` (unit), `bun run test:integration` (needs `bun run db:up`).

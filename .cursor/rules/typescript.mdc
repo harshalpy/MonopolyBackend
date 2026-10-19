@@ -1,0 +1,26 @@
+---
+description: TypeScript strictness and typing conventions
+globs: **/*.ts
+alwaysApply: false
+---
+
+# TypeScript
+
+The compiler runs with `strict`, `noUncheckedIndexedAccess`, and `exactOptionalPropertyTypes`.
+Work with these settings, never around them.
+
+- No `any`. Use `unknown` at boundaries and narrow it, or validate it with Zod.
+- No non-null assertions (`!`) or `as` casts to silence errors; fix the type instead.
+  A cast is acceptable only with a comment explaining why the compiler cannot know.
+- Derive types from runtime schemas (`z.infer<typeof schema>`) instead of duplicating them.
+- Use `import type` / inline `type` imports for type-only imports (enforced by ESLint).
+- Prefer discriminated unions with exhaustive `switch` over boolean flags.
+- Exported functions declare their return type when it is part of a contract (services, repositories).
+- With `exactOptionalPropertyTypes`, omit optional keys instead of assigning `undefined`:
+
+```ts
+// ❌ { requestId: maybeId }            // maybeId: string | undefined
+// ✅ { ...(maybeId ? { requestId: maybeId } : {}) }
+```
+
+- Use named exports only. Default exports are reserved for tool config files.

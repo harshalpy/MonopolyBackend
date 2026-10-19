@@ -1,0 +1,39 @@
+---
+description: Formatting, linting, imports, naming, and maintainability limits
+globs: **/*.ts, **/*.js
+alwaysApply: false
+---
+
+# Code quality
+
+Prettier owns formatting (4 spaces, double quotes, 100 columns). Do not hand-format or argue
+with it: run `bun run format`. ESLint owns correctness and maintainability: `bun run lint:fix`.
+
+## Maintainability limits (lint errors, not suggestions)
+
+- Cyclomatic complexity ≤ 12, nesting depth ≤ 4, parameters ≤ 4 (pass an options object instead).
+- Files ≤ 400 lines. When a limit trips, extract a well-named function or module; never raise the limit.
+- No import cycles, no unused code: `bun run lint:unused` (Knip) fails on unused files, exports,
+  and dependencies. Delete dead code instead of commenting it out.
+
+## Imports
+
+- Imports: groups are builtins, packages, `@/` aliases, relative, then styles, with one blank line
+  between groups. **Within each group, sort by line length, shortest first** (ties alphabetical).
+  `bun run lint:fix` applies it (`perfectionist/sort-imports`):
+
+```ts
+import { loadEnv } from "@/config/env";
+import { createLogger } from "@/lib/logger";
+import { createApp, type AppDependencies } from "@/app";
+```
+
+- Use the `@/` alias across folders; relative imports only within the same module folder.
+
+## Naming and structure
+
+- Files `kebab-case.ts`; types/classes `PascalCase`; functions/variables `camelCase`;
+  constants `UPPER_SNAKE_CASE` only for true module-level constants.
+- One responsibility per function. Prefer early returns over nested `if`/`else`.
+- Comments: one short line above the code, explaining _why_ (see `comments.mdc`).
+- Use the logger (`req.log` / injected `logger`), never `console`.

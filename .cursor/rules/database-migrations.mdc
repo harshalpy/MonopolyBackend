@@ -1,0 +1,24 @@
+---
+description: Drizzle schema and PostgreSQL migration workflow
+globs: src/db/**, drizzle.config.ts, compose.yaml
+alwaysApply: false
+---
+
+# Database and migrations
+
+- Schema lives in `src/db/schema/<table-group>.ts`, re-exported from `src/db/schema/index.ts`.
+  Use camelCase keys; `casing: "snake_case"` maps them to snake_case columns.
+- Workflow for any schema change:
+    1. Edit the schema.
+    2. `bun run db:generate --name=<verb_noun>` (e.g. `add_projects_table`).
+    3. Read the generated SQL in `src/db/migrations/`. Check for locks, data loss, and defaults.
+    4. `bun run db:migrate` against the **local** database, then `bun run db:check`.
+    5. Commit the schema, SQL, and `meta/` snapshot together.
+- Never edit an applied migration. Fix forward with a new migration.
+- `bun run db:push:local-only` is for throwaway local experiments only, never shared or production DBs.
+- Destructive changes (drop/rename column or table, type changes) are multi-step:
+  add new → backfill → switch reads/writes → drop old in a later release.
+- Add indexes for foreign keys and frequent filters. Prefer `generatedAlwaysAsIdentity()` or UUIDs.
+- Do not invent business tables. Ask what entities are needed.
+- Never run migrations against non-local databases, reset databases, or `docker compose down -v`
+  without explicit user approval. Production migrations are reviewed and have a rollback plan.

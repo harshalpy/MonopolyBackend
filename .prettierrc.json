@@ -1,0 +1,27 @@
+{
+    "printWidth": 100,
+    "tabWidth": 4,
+    "useTabs": false,
+    "semi": true,
+    "singleQuote": false,
+    "quoteProps": "consistent",
+    "trailingComma": "es5",
+    "bracketSpacing": true,
+    "arrowParens": "always",
+    "proseWrap": "preserve",
+    "endOfLine": "lf",
+    "overrides": [
+        {
+            "files": "bun.lock",
+            "options": {
+                "parser": "jsonc"
+            }
+        },
+        {
+            "files": "*.mdc",
+            "options": {
+                "parser": "markdown"
+            }
+        }
+    ]
+}

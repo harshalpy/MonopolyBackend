@@ -1,0 +1,27 @@
+---
+description: HTTP API contract rules - health contract, error format, status codes, versioning
+globs: src/routes/**, src/modules/**, src/middleware/**, src/lib/errors.ts, src/app.ts
+alwaysApply: false
+---
+
+# API contracts
+
+Monitoring, the Frontend, and the Application depend on these contracts; do not break them.
+
+- `GET /health` returns `{ "status": "ok" | "degraded" | "shutting_down", "database": "ok" | "error",
+"redis": "ok" | "error" }` with **200** only when both are `ok`, otherwise **503**.
+  Never include error messages or hostnames in the body; failures are logged server-side.
+- Every non-2xx JSON response has exactly this shape (`ErrorResponseBody` in `src/lib/errors.ts`):
+
+```json
+{ "error": { "code": "NOT_FOUND", "message": "…", "requestId": "…" } }
+```
+
+- Raise errors with `AppError`; never `res.status(4xx).json({...})` with an ad-hoc body.
+  New codes go in the `ErrorCode` union with a test for the response.
+- Application routes live under `/api/v1` (create `src/routes/v1.ts` with the first one).
+  Breaking changes get a new version path, not an in-place edit.
+- Status codes: 400 validation, 401/403 auth, 404 missing, 409 conflict, 429 rate limited,
+  503 dependency down, 500 unexpected. JSON keys are camelCase; never return raw database rows.
+- Document each endpoint in the README "API" section in the same change, and tell the user
+  which consumer repos (`Frontend`, `Application`) need updating.

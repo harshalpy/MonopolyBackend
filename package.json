@@ -1,0 +1,76 @@
+{
+    "name": "backend",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Express + TypeScript health API on Bun, checking PostgreSQL (Drizzle) and Redis.",
+    "type": "module",
+    "packageManager": "bun@1.4.3",
+    "engines": {
+        "bun": ">=1.4.3"
+    },
+    "scripts": {
+        "dev": "bun --watch src/server.ts | pino-pretty",
+        "build": "bun build src/server.ts --target bun --outdir dist --sourcemap=linked --packages external",
+        "start": "bun dist/server.js",
+        "lint": "eslint . --max-warnings=0",
+        "lint:fix": "eslint . --fix",
+        "typecheck": "tsc --noEmit",
+        "test": "bun test ./tests/unit",
+        "test:integration": "bun test ./tests/integration",
+        "test:watch": "bun test --watch ./tests/unit",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "check": "bun run format:check && bun run lint && bun run lint:unused && bun run typecheck && bun run test",
+        "db:up": "docker compose up --detach --wait",
+        "db:down": "docker compose down",
+        "db:generate": "drizzle-kit generate",
+        "db:migrate": "drizzle-kit migrate",
+        "db:check": "drizzle-kit check",
+        "db:studio": "drizzle-kit studio",
+        "db:push:local-only": "drizzle-kit push --strict --verbose",
+        "prepare": "husky",
+        "lint:unused": "knip"
+    },
+    "dependencies": {
+        "cors": "^2.8.6",
+        "drizzle-orm": "^0.45.4",
+        "express": "^5.3.0",
+        "helmet": "^8.3.0",
+        "pg": "^8.23.1",
+        "pino": "^10.4.0",
+        "pino-http": "^11.0.0",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@commitlint/cli": "^21.2.4",
+        "@commitlint/config-conventional": "^21.2.4",
+        "@eslint/js": "^10.0.1",
+        "@types/bun": "^1.4.3",
+        "@types/cors": "^2.8.19",
+        "@types/express": "^5.0.6",
+        "@types/pg": "^8.23.1",
+        "@types/supertest": "^7.2.1",
+        "drizzle-kit": "^0.31.11",
+        "eslint": "^10.13.0",
+        "eslint-config-prettier": "^10.1.8",
+        "eslint-import-resolver-typescript": "^4.4.5",
+        "eslint-plugin-import-x": "^4.17.1",
+        "eslint-plugin-perfectionist": "^5.12.1",
+        "globals": "^17.13.0",
+        "husky": "^9.1.7",
+        "knip": "^6.42.0",
+        "lint-staged": "^17.6.0",
+        "pino-pretty": "^13.2.0",
+        "prettier": "^3.9.10",
+        "supertest": "^7.3.1",
+        "typescript": "~6.0.3",
+        "typescript-eslint": "^8.71.2"
+    },
+    "lint-staged": {
+        "*.{ts,tsx,js,mjs,cjs}": [
+            "eslint --fix --max-warnings=0 --no-warn-ignored",
+            "prettier --write"
+        ],
+        "!(*.{ts,tsx,js,mjs,cjs})": "prettier --write --ignore-unknown"
+    }
+}

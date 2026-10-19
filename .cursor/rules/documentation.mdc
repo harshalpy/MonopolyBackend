@@ -1,0 +1,20 @@
+---
+description: When and how to update README, env templates, and agent rules after a change
+alwaysApply: false
+---
+
+# Documentation
+
+Update docs in the same change as the code they describe:
+
+| Change                                   | Update                                                          |
+| ---------------------------------------- | --------------------------------------------------------------- |
+| New/changed env variable                 | `src/config/env.ts`, `.env.example`, README "Environment"       |
+| New/changed route or error code          | README "API", `src/lib/errors.ts`                               |
+| New script or workflow                   | `package.json`, README commands, `.vscode/tasks.json` if common |
+| New convention or repeated agent mistake | the relevant `.cursor/rules/*.mdc`                              |
+
+- README commands must match `package.json` scripts exactly.
+- Add a one-line `/** … */` only when the name and types do not explain the contract
+  (side effects, error cases, invariants); see `comments.mdc`.
+- Keep rules concise (under ~50 lines each) and point to code instead of copying it.

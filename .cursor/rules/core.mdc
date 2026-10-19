@@ -1,0 +1,33 @@
+---
+description: Project overview, layout, and definition of done for the backend API
+alwaysApply: true
+---
+
+# Backend API: core rules
+
+Express 5 + TypeScript on the **Bun** runtime with PostgreSQL (Drizzle ORM) and Redis
+(Bun's built-in `RedisClient`). Today it exposes one endpoint: `GET /health`.
+
+## Layout
+
+- `src/app.ts` builds the app from injected dependencies (no listener).
+- `src/server.ts` validates env, creates PostgreSQL + Redis clients, listens, shuts down gracefully.
+- `src/config/env.ts` is the only place that reads `process.env`.
+- `src/routes/health.ts` is the health endpoint; `src/db/` holds Drizzle; `src/redis/` holds Redis.
+- `src/lib/` holds errors, logger, and `withTimeout`. `src/middleware/` holds logging and errors.
+- New features go in `src/modules/<feature>/` and mount under `/api/v1` (see `api-contracts.mdc`).
+  Create a layer only when it has real logic; do not add empty layers.
+
+## Working rules
+
+- Read the surrounding code before changing it and follow its existing patterns.
+- Keep changes small and focused on the request; no speculative abstractions or unrelated refactors.
+- Never edit generated output: `dist/`, `src/db/migrations/` (except reviewed custom SQL), lockfiles.
+- Add dependencies only when necessary, with `bun add` (runtime) or `bun add -d` (tooling).
+- Commit messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`).
+
+## Definition of done
+
+Run `bun run check` (format, lint, unused-code scan, typecheck, unit tests) and make it pass.
+If you touched `src/db/**`, `src/redis/**`, or health logic, also run `bun run test:integration`
+(needs `bun run db:up`). Never disable a lint rule, add `@ts-ignore`, or weaken `tsconfig.json`.
