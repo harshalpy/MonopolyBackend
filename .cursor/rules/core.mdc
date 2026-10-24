@@ -6,17 +6,37 @@ alwaysApply: true
 # Backend API: core rules
 
 Express 5 + TypeScript on the **Bun** runtime with PostgreSQL (Drizzle ORM) and Redis
-(Bun's built-in `RedisClient`). Today it exposes one endpoint: `GET /health`.
+(Bun's built-in `RedisClient`). It exposes `GET /health`, accounts under `/api/v1/auth`
+(Better Auth), and game HTTP under `/api/v1` (rooms, puzzles, Coin tables, wallet, rewards,
+progression, match history, avatars) plus a WebSocket gateway.
 
 ## Layout
 
 - `src/app.ts` builds the app from injected dependencies (no listener).
 - `src/server.ts` validates env, creates PostgreSQL + Redis clients, listens, shuts down gracefully.
-- `src/config/env.ts` is the only place that reads `process.env`.
-- `src/routes/health.ts` is the health endpoint; `src/db/` holds Drizzle; `src/redis/` holds Redis.
-- `src/lib/` holds errors, logger, and `withTimeout`. `src/middleware/` holds logging and errors.
-- New features go in `src/modules/<feature>/` and mount under `/api/v1` (see `api-contracts.mdc`).
-  Create a layer only when it has real logic; do not add empty layers.
+- `src/config/env.ts` is the only place that reads `process.env` (the `scripts/` and `tests/`
+  helpers aside).
+- `src/routes/health.ts` — `GET /health`.
+- `src/routes/v1.ts` — mounts auth plus every feature router under a single `/api/v1` prefix.
+- `src/modules/<feature>/` — domain logic with `router/`, `service/`, `repository/` layers:
+  `auth`, `coin-tables`, `config` (admin), `game`, `matches`, `players`, `progress`, `puzzles`,
+  `rewards`, `rooms`, `stats`, `wallet` (`emotes` has no router). Do **not** add new
+  `src/routes/v1-*.ts` files.
+- `src/engine/` — pure rules engine (no I/O; ESLint blocks imports from the rest of the app).
+- `src/realtime/` — `protocol`, `gateway`, `handlers`, `room-hub`, `fanout` (Redis pub/sub),
+  `service/join-guard` + `repository/join-failures`, `service/tickets` + `repository/tickets`,
+  `token-bucket`.
+- `src/workers/` — timer worker and other background loops.
+- `src/db/` — Drizzle `client`, `context` (`withUser` / `withSystem` / `withAdmin`, see
+  `docs/RLS.md`), `guard` (startup role check), schema, migrations.
+- `src/redis/` — Redis client, JSON stores, rate-limit store.
+- `src/lib/` — errors, logger, loggable-error, `withTimeout`, time (UTC day helpers).
+- `src/middleware/` — `client-ip`, `request-logger`, `origin-check`, `rate-limit` +
+  `rate-limit-key`, `require-player`, `error-handler` (404 + errors).
+- `assets/` — static files shipped with the API (e.g. `assets/brand/logo-mark.png`); never under
+  `src/modules/`.
+- `scripts/` — `db:roles`, `db:owner`, `simulate`; `docs/` — `CARDS.md`, `RLS.md`.
+- Create a layer only when it has real logic; do not add empty folders.
 
 ## Working rules
 

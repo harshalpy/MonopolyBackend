@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
+import type { Logger } from "@/lib/logger";
 import type { IncomingMessage } from "node:http";
-
 import { pinoHttp, type HttpLogger } from "pino-http";
 
-import type { Logger } from "@/lib/logger";
-
 const REQUEST_ID_HEADER = "x-request-id";
+
 const SAFE_REQUEST_ID = /^[A-Za-z0-9._:-]{8,128}$/;
+
 const QUIET_PATHS = new Set(["/health"]);
 
 function pathOf(req: IncomingMessage): string {

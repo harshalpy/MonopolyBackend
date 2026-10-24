@@ -1,0 +1,114 @@
+name: CD
+
+on:
+    push:
+        branches: [main]
+
+concurrency:
+    group: deploy
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    deploy-api:
+        name: Deploy API VPS
+        runs-on: ubuntu-latest
+        environment: deploy
+        timeout-minutes: 15
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  persist-credentials: false
+
+            - name: Upload to VPS
+              uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345
+              with:
+                  host: ${{ secrets.VPS_HOST }}
+                  username: root
+                  password: ${{ secrets.VPS_PASSWORD }}
+                  port: 22
+                  source: "."
+                  target: /root/Backend
+                  overwrite: true
+                  rm: true
+
+            - name: Deploy over SSH
+              uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2
+              env:
+                  PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
+                  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+                  AUTH_DATABASE_URL: ${{ secrets.AUTH_DATABASE_URL }}
+                  CORS_ORIGINS: ${{ secrets.CORS_ORIGINS }}
+                  BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+                  RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+                  MAIL_FROM: ${{ secrets.MAIL_FROM }}
+                  TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+                  GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+                  GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+                  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+                  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+                  AWS_ENDPOINT_URL_S3: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
+                  AWS_REGION: ${{ secrets.AWS_REGION }}
+                  ORIGIN_CERT: ${{ secrets.ORIGIN_CERT }}
+                  ORIGIN_KEY: ${{ secrets.ORIGIN_KEY }}
+              with:
+                  host: ${{ secrets.VPS_HOST }}
+                  username: root
+                  password: ${{ secrets.VPS_PASSWORD }}
+                  port: 22
+                  envs: PUBLIC_URL,DATABASE_URL,AUTH_DATABASE_URL,CORS_ORIGINS,BETTER_AUTH_SECRET,RESEND_API_KEY,MAIL_FROM,TURNSTILE_SECRET_KEY,GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_ENDPOINT_URL_S3,AWS_REGION,ORIGIN_CERT,ORIGIN_KEY
+                  script: |
+                      set -euo pipefail
+                      APP_DIR="/root/Backend"
+                      cd "${APP_DIR}"
+
+                      umask 077
+                      mkdir -p certs
+                      printf '%s\n' "${ORIGIN_CERT}" > certs/origin.crt
+                      printf '%s\n' "${ORIGIN_KEY}" > certs/origin.key
+                      chmod 600 certs/origin.key
+
+                      # Password lives outside APP_DIR so SCP rm:true does not rotate it every deploy.
+                      REDIS_PASS_FILE="/root/.backend-redis-password"
+                      if [[ ! -s "${REDIS_PASS_FILE}" ]]; then
+                        openssl rand -base64 32 | tr -d '/+=' > "${REDIS_PASS_FILE}"
+                        chmod 600 "${REDIS_PASS_FILE}"
+                      fi
+                      REDIS_PASSWORD="$(cat "${REDIS_PASS_FILE}")"
+                      REDIS_URL="redis://:${REDIS_PASSWORD}@redis:6379"
+
+                      cat > .env <<EOF
+                      NODE_ENV=production
+                      HOST=0.0.0.0
+                      PORT=6060
+                      WS_PORT=6061
+                      DATABASE_SSL=true
+                      LOG_LEVEL=info
+                      PUBLIC_URL=${PUBLIC_URL%/}
+                      DATABASE_URL=${DATABASE_URL}
+                      AUTH_DATABASE_URL=${AUTH_DATABASE_URL}
+                      REDIS_URL=${REDIS_URL}
+                      REDIS_PASSWORD=${REDIS_PASSWORD}
+                      CORS_ORIGINS=${CORS_ORIGINS}
+                      BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
+                      RESEND_API_KEY=${RESEND_API_KEY}
+                      MAIL_FROM="${MAIL_FROM}"
+                      TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY}
+                      GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+                      GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+                      AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+                      AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+                      AWS_ENDPOINT_URL_S3=${AWS_ENDPOINT_URL_S3}
+                      AWS_REGION=${AWS_REGION}
+                      TRUST_PROXY_HOPS=1
+                      AUTH_IP_HEADER=cf-connecting-ip
+                      AVATAR_BUCKET=assets
+                      EOF
+                      chmod 600 .env
+
+                      docker compose -f compose.prod.yaml down --remove-orphans
+                      docker compose -f compose.prod.yaml build
+                      docker compose -f compose.prod.yaml up -d --remove-orphans

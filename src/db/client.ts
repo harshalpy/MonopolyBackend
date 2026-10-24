@@ -1,14 +1,11 @@
 import { Pool } from "pg";
 import { sql } from "drizzle-orm";
-import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
-
-import type { Env } from "@/config/env";
+import * as schema from "./schema";
 import type { Logger } from "@/lib/logger";
 import { withTimeout } from "@/lib/with-timeout";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 
-import * as schema from "./schema";
-
-type Database = NodePgDatabase<typeof schema>;
+export type Database = NodePgDatabase<typeof schema>;
 
 export interface DatabaseHandle {
     db: Database;
@@ -16,32 +13,49 @@ export interface DatabaseHandle {
     close: () => Promise<void>;
 }
 
-export function createDatabase(
-    env: Pick<Env, "DATABASE_URL" | "DATABASE_POOL_MAX" | "DATABASE_SSL">,
-    logger: Logger
-): DatabaseHandle {
-    const pool = new Pool({
-        connectionString: env.DATABASE_URL,
-        max: env.DATABASE_POOL_MAX,
-        ssl: env.DATABASE_SSL ? { rejectUnauthorized: true } : false,
-        connectionTimeoutMillis: 5_000,
-        idleTimeoutMillis: 30_000,
-        application_name: "backend",
-    });
+export interface DatabaseOptions {
+    url: string;
+    poolMax: number;
+    ssl: boolean;
+    name: string;
+}
 
+const strictSsl = (url: string) =>
+    url.replace(/([?&]sslmode=)(prefer|require|verify-ca)\b/, "$1verify-full");
+
+export function createDatabase(options: DatabaseOptions, logger: Logger): DatabaseHandle {
+    const pool = new Pool({
+        connectionString: strictSsl(options.url),
+        max: options.poolMax,
+        ssl: options.ssl ? { rejectUnauthorized: true } : false,
+        connectionTimeoutMillis: 5000,
+        idleTimeoutMillis: 30000,
+        statement_timeout: 15000,
+        query_timeout: 20000,
+        idle_in_transaction_session_timeout: 15000,
+        application_name: options.name,
+    });
     pool.on("error", (error) => {
         logger.error(
-            { err: { message: error.message, code: (error as { code?: string }).code } },
+            {
+                pool: options.name,
+                err: {
+                    message: error.message,
+                    code: (
+                        error as {
+                            code?: string;
+                        }
+                    ).code,
+                },
+            },
             "Idle PostgreSQL client error"
         );
     });
-
     const db = drizzle({ client: pool, schema, casing: "snake_case" });
     let closing: Promise<void> | undefined;
-
     return {
         db,
-        async ping(timeoutMs = 2_000) {
+        async ping(timeoutMs = 2000) {
             await withTimeout(db.execute(sql`select 1`), timeoutMs, "Database ping");
         },
         close() {

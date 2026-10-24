@@ -16,6 +16,10 @@ alwaysApply: false
     5. Commit the schema, SQL, and `meta/` snapshot together.
 - Never edit an applied migration. Fix forward with a new migration.
 - `bun run db:push:local-only` is for throwaway local experiments only, never shared or production DBs.
+  It may drop RLS policies, so never push to a database that ran `0029_enable_rls`.
+- Migrations run as `database_owner`. A new table is invisible to the runtime roles until a
+  migration grants it and enables RLS with policies, following `docs/RLS.md` (access matrix) and
+  `0029_enable_rls.sql`; add it to `tests/integration/rls.test.ts` too.
 - Destructive changes (drop/rename column or table, type changes) are multi-step:
   add new → backfill → switch reads/writes → drop old in a later release.
 - Add indexes for foreign keys and frequent filters. Prefer `generatedAlwaysAsIdentity()` or UUIDs.

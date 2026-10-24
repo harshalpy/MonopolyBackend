@@ -11,24 +11,25 @@ alwaysApply: false
   config, so tests inject fakes. Only `src/server.ts` constructs real clients.
 - Every external call that can hang is wrapped in `withTimeout` (see `db/client.ts`, `redis/client.ts`).
 - New dependencies with connections need a `close()` that `server.ts` calls during shutdown.
-- A feature module, once one is needed:
+- Feature HTTP lives in `src/modules/<feature>/router/*.ts` with **paths relative to `/api/v1`**.
+  Mount them from `src/routes/v1.ts` (one `router.use("/api/v1", api)` plus `express.json`).
+  Do not add `src/routes/v1-*.ts` for new features. Auth is special: Better Auth needs the full
+  `AUTH_BASE_PATH` (`/api/v1/auth`) on its own router.
 
 ```ts
-// src/modules/projects/projects.router.ts
-export function projectsRouter(deps: { db: Database }): Router {
+// src/modules/rooms/router/rooms.ts
+export function roomsRouter(deps: RoomsHttpDependencies): Router {
     const router = Router();
-    router.get("/:id", async (req, res) => {
-        const { id } = z.object({ id: z.uuid() }).parse(req.params);
-        const project = await findProject(deps.db, id);
-        if (!project) throw AppError.notFound("Project not found");
-        res.json(project);
+    router.get("/rooms/options", async (_req, res) => {
+        res.json(await deps.rooms.options());
     });
     return router;
 }
 ```
 
 - With the first route that accepts input, map `ZodError` to `400 VALIDATION_ERROR` in
-  `error-handler.ts` (with a test) and add `express.json({ limit: "100kb" })` if it reads bodies.
-- Handlers stay thin: parse input → call a service/repository → send a response.
+  `error-handler.ts` (with a test). JSON body parsing for `/api/v1` is applied once in `v1.ts`.
+- Handlers stay thin: parse input → call a service → send a response.
 - Express 5 forwards thrown errors and rejected promises to `errorHandler`; no try/catch just to
-  call `next(err)`. Keep the middleware order in `src/app.ts` (logger → helmet → cors → routes → 404 → errors).
+  call `next(err)`. Keep the middleware order in `src/app.ts`: clientIp → logger → helmet → cors →
+  originCheck → /health → rateLimiter → /api/v1 → 404 → errors.

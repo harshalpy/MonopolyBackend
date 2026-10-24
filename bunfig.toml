@@ -1,0 +1,3 @@
+[test]
+# Fails fast if DATABASE_URL or REDIS_URL point anywhere but this machine.
+preload = ["./tests/local-only.ts"]

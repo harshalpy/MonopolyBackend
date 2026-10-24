@@ -1,0 +1,26 @@
+---
+description: Route → service → repository layering, enforced by ESLint no-restricted-imports
+globs: src/modules/**, src/routes/**, src/realtime/**, src/workers/**
+alwaysApply: false
+---
+
+# Layering
+
+Every feature flows **router → service → repository**. `eslint.config.js` enforces it with
+`no-restricted-imports` (type-only imports included), so `bun run lint` fails on a violation.
+
+| Layer      | Files                             | May not import                                           |
+| ---------- | --------------------------------- | -------------------------------------------------------- |
+| Router     | `src/**/router/**`, `src/routes/` | `**/repository/**`, `@/db/*`, `@/redis/*`, `drizzle-orm` |
+| Service    | `src/**/service/**`               | `express`, `**/router/**`                                |
+| Repository | `src/**/repository/**`            | `**/router/**`, `**/service/**`, `express`               |
+
+- Routers parse input, call one service, and shape the response. Even a thin read gets a service
+  (see `stats/service/stats.ts`, `wallet/service/wallet.ts`, `realtime/service/tickets.ts`).
+- Services hold business rules and read tunables with `configService.get(...)`. They take
+  repositories through injection and never see `req`/`res`.
+- Repositories are the only code that talks to PostgreSQL or Redis. They never read
+  `platform_config`: the caller passes values in (see `createCoinQueue`'s `timing`).
+- `src/server.ts` is the composition root: the only file that wires repositories into services.
+- Name by folder: `router/`, `service/`, `repository/` under the feature (or `realtime/`). Pure
+  helpers (`*.rules.ts`, `*.lobby.ts`) stay beside them and import no storage.

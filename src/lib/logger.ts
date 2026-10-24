@@ -1,6 +1,5 @@
-import pino, { type Logger, type LoggerOptions } from "pino";
-
 import type { Env } from "@/config/env";
+import pino, { type Logger, type LoggerOptions } from "pino";
 
 const REDACTED_PATHS = [
     "req.headers.authorization",

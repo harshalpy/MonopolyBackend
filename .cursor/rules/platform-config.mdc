@@ -1,0 +1,106 @@
+---
+description: Every tunable value lives in the platform_config table and reaches clients through the feature APIs that need it
+alwaysApply: true
+---
+
+# Platform config (`platform_config`)
+
+**Every configurable value lives in the PostgreSQL `platform_config` table.** It reaches the
+Frontend and Application **through the feature API that needs it**, when it's needed. There is
+**no** bulk `/config` endpoint. Never hardcode a tunable value in a service, route, worker,
+socket handler, or client.
+
+## What counts as configurable
+
+Anything product or ops may want to change without a code release, for example:
+
+- Economy: Coin-table tiers and entry fees, match and win rewards, the Comeback grant, Coin-pack
+  spending limits, rewarded-ad payouts and daily caps.
+- Limits: rate limits, WebSocket message rates, room and queue sizes, idle turns before a
+  seat goes Away.
+- Timers: turn timer options and default, response window, seat hold, match time limits.
+- Ads: interstitial frequency, minimum gap, first-session and loss-streak rules.
+- Switches: feature flags, per-region Coin packs and Coin tables on or off, minimum client version.
+
+**Not** in `platform_config`:
+
+- Secrets and infrastructure (database URLs, API keys, ports): these stay in env vars, read only in
+  `src/config/env.ts`.
+- The card catalogue (names, values, rent ladders): served by `GET /api/v1/catalogue`.
+- Per-player data (balances, limits a player sets for themselves): their own tables.
+
+## Table
+
+`src/db/schema/platform-config.ts`, one row per key and scope:
+
+| Column                   | Type                  | Notes                                                                                  |
+| ------------------------ | --------------------- | -------------------------------------------------------------------------------------- |
+| `key`                    | `text`                | Dotted name, e.g. `rooms.kickBlockSeconds`                                             |
+| `scope`                  | `text`                | `global`, a region (`region:IN`), or a platform (`platform:ios`); PK is `(key, scope)` |
+| `value`                  | `jsonb`               | Validated by the key's Zod schema on read and on write                                 |
+| `description`            | `text`                | What it controls and its unit (seconds, Coins, USD cents)                              |
+| `version`                | `integer`             | Bumped on every change                                                                 |
+| `updatedBy`, `updatedAt` | `text`, `timestamptz` | Who changed it and when (audit)                                                        |
+
+Only the `global` scope is read today; per-region and per-platform scopes are planned.
+
+## Code
+
+Follow route → service → repository (`src/modules/config/`):
+
+- `config.registry.ts` defines every key once: a Zod schema, a default, and a description. A key that isn't in the registry doesn't exist.
+- `config/repository/config.ts` is the only code that touches `platform_config` or its Redis cache
+  (`config:snapshot`, replaced whenever `version` changes; an internal pub/sub message tells
+  every server instance to reload). Clients never see this cache or message.
+- `config/service/config.ts` exposes typed reads: `configService.get("rooms.kickBlockSeconds")`
+  returns the parsed `global` value. Other services depend on it
+  through injection, never by importing the repository.
+- An invalid or missing row never crashes the server: log it (without the value if the key is
+  sensitive), fall back to the registry default, and alert.
+
+## How values reach clients
+
+Each feature's own route, service, and response carry the values that feature needs. The
+service reads them with `configService.get(...)` and puts them in its normal response. Examples:
+
+**Shipped today**
+
+| Values                                                                          | Returned by                                            |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Room setting choices (turn timers, time limits, player counts, win goal, bots)  | `GET /api/v1/rooms/options`                            |
+| Turn and response timers of a live match                                        | `game.state` `deadlines` on the WebSocket              |
+| Minimum app version and feature flags                                           | `GET /api/v1/app/status` (called at app start)         |
+| Daily Deal attempts, numbering, leaderboard size, Coin rewards, streak timeline | `GET /api/v1/daily`, `GET /api/v1/daily/leaderboard`   |
+| Coin table tiers, entries, table sizes, time limits, on/off                     | `GET /api/v1/coin-tables`                              |
+| Comeback grant amount and eligibility                                           | `GET /api/v1/me/wallet`                                |
+| Daily login bonus and matches-played milestones                                 | `GET /api/v1/me/daily-rewards`                         |
+| Rank tiers, trophy rules (Bronze … Legend)                                      | `GET /api/v1/me/progress`, `GET /api/v1/players/:id`   |
+| Level road Coins, achievement tiers and Coins, pin limit, missions, likes left  | `GET /api/v1/me/progress`, `/me/missions`, `/me/likes` |
+| Ready check on/off, emote list and cooldown                                     | `GET /api/v1/rooms/options`                            |
+
+**Planned (M2+ - do not call from clients until Backend ships them)**
+
+| Values                                             | Returned by                  |
+| -------------------------------------------------- | ---------------------------- |
+| Coin packs, spending limits, regional availability | `GET /api/v1/store/products` |
+| Ad placements and caps                             | `GET /api/v1/ads/placements` |
+
+- A response includes only the values its screen needs, never the whole table or server-only
+  keys such as fraud thresholds.
+- Validation uses the same values. For example, `POST /rooms` rejects a turn timer that isn't in
+  `rooms.turnTimerSeconds`, so the client and the server can't disagree.
+- Clients get updated values on their next request to that feature. Nothing pushes config
+  separately.
+- Changes go through a migration seed (or `repository.writeGlobal` in trusted ops tooling).
+  They're validated against the registry schema and audited (`updatedBy`).
+
+## Adding or changing a key
+
+1. Add it to `config.registry.ts` with its schema, default, and description.
+2. Seed the `global` row in a migration (`bun run db:generate --name=seed_<key>`), following
+   `database-migrations.mdc`.
+3. Read it through `configService` in the feature service, return it in that feature's response
+   (documented in the README "API" section), and mirror that response schema in the client repos.
+4. Test the default, a stored `global` override, and rejection of an invalid value.
+
+Removing a key is multi-step: stop reading it, ship that, then delete the row in a later release.

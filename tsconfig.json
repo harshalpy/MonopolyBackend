@@ -24,6 +24,6 @@
             "@/*": ["./src/*"]
         }
     },
-    "include": ["src", "tests", "drizzle.config.ts", "eslint.config.js"],
+    "include": ["src", "tests", "scripts", "drizzle.config.ts", "eslint.config.js", "neon.ts"],
     "exclude": ["node_modules", "dist"]
 }

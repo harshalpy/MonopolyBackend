@@ -11,14 +11,20 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.test
 *.pem
 *.key
 *.p12
+certs/
 
 # logs
 *.log
 logs/
 
+# local scratch
+data/
+
 # OS / editor
 .DS_Store
 .idea/
+.neon

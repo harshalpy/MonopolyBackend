@@ -8,6 +8,216 @@
             "when": 1792401131921,
             "tag": "0000_baseline",
             "breakpoints": true
+        },
+        {
+            "idx": 1,
+            "version": "7",
+            "when": 1792501796082,
+            "tag": "0001_add_auth_tables",
+            "breakpoints": true
+        },
+        {
+            "idx": 2,
+            "version": "7",
+            "when": 1792507131143,
+            "tag": "0002_add_config_matches_and_guests",
+            "breakpoints": true
+        },
+        {
+            "idx": 3,
+            "version": "7",
+            "when": 1792507141685,
+            "tag": "0003_seed_platform_config",
+            "breakpoints": true
+        },
+        {
+            "idx": 4,
+            "version": "7",
+            "when": 1792507367693,
+            "tag": "0004_seed_seat_hold_seconds",
+            "breakpoints": true
+        },
+        {
+            "idx": 5,
+            "version": "7",
+            "when": 1792522586745,
+            "tag": "0005_response_seconds_25",
+            "breakpoints": true
+        },
+        {
+            "idx": 6,
+            "version": "7",
+            "when": 1792600000000,
+            "tag": "0006_bots_think_ms",
+            "breakpoints": true
+        },
+        {
+            "idx": 7,
+            "version": "7",
+            "when": 1792600001000,
+            "tag": "0007_bots_think_ms_4_10",
+            "breakpoints": true
+        },
+        {
+            "idx": 8,
+            "version": "7",
+            "when": 1792600002000,
+            "tag": "0008_add_match_events_and_daily_results",
+            "breakpoints": true
+        },
+        {
+            "idx": 9,
+            "version": "7",
+            "when": 1792600003000,
+            "tag": "0009_seed_daily_config",
+            "breakpoints": true
+        },
+        {
+            "idx": 10,
+            "version": "7",
+            "when": 1792600004000,
+            "tag": "0010_add_currency_ledger",
+            "breakpoints": true
+        },
+        {
+            "idx": 11,
+            "version": "7",
+            "when": 1792600005000,
+            "tag": "0011_seed_daily_rewards",
+            "breakpoints": true
+        },
+        {
+            "idx": 12,
+            "version": "7",
+            "when": 1792600006000,
+            "tag": "0012_backfill_daily_coins",
+            "breakpoints": true
+        },
+        {
+            "idx": 13,
+            "version": "7",
+            "when": 1792600007000,
+            "tag": "0013_add_daily_reward_breakdown",
+            "breakpoints": true
+        },
+        {
+            "idx": 14,
+            "version": "7",
+            "when": 1792600008000,
+            "tag": "0014_daily_rewards_v2",
+            "breakpoints": true
+        },
+        {
+            "idx": 15,
+            "version": "7",
+            "when": 1792600009000,
+            "tag": "0015_remove_guest_accounts",
+            "breakpoints": true
+        },
+        {
+            "idx": 16,
+            "version": "7",
+            "when": 1792600010000,
+            "tag": "0016_seed_coin_tables_config",
+            "breakpoints": true
+        },
+        {
+            "idx": 17,
+            "version": "7",
+            "when": 1792600011000,
+            "tag": "0017_add_progression",
+            "breakpoints": true
+        },
+        {
+            "idx": 18,
+            "version": "7",
+            "when": 1792600012000,
+            "tag": "0018_seed_progress_config",
+            "breakpoints": true
+        },
+        {
+            "idx": 19,
+            "version": "7",
+            "when": 1792600013000,
+            "tag": "0019_seed_room_goals",
+            "breakpoints": true
+        },
+        {
+            "idx": 20,
+            "version": "7",
+            "when": 1792600014000,
+            "tag": "0020_optimize_indexes",
+            "breakpoints": true
+        },
+        {
+            "idx": 21,
+            "version": "7",
+            "when": 1792600015000,
+            "tag": "0021_seed_daily_rewards",
+            "breakpoints": true
+        },
+        {
+            "idx": 22,
+            "version": "7",
+            "when": 1792600016000,
+            "tag": "0022_add_trophies",
+            "breakpoints": true
+        },
+        {
+            "idx": 23,
+            "version": "7",
+            "when": 1792600017000,
+            "tag": "0023_raise_match_milestones",
+            "breakpoints": true
+        },
+        {
+            "idx": 24,
+            "version": "7",
+            "when": 1792600018000,
+            "tag": "0024_daily_board_top_five",
+            "breakpoints": true
+        },
+        {
+            "idx": 25,
+            "version": "7",
+            "when": 1792699675385,
+            "tag": "0025_add_coin_table_ratings",
+            "breakpoints": true
+        },
+        {
+            "idx": 26,
+            "version": "7",
+            "when": 1792703695719,
+            "tag": "0026_seed_ops_config",
+            "breakpoints": true
+        },
+        {
+            "idx": 27,
+            "version": "7",
+            "when": 1792704435109,
+            "tag": "0027_match_players_ended_at",
+            "breakpoints": true
+        },
+        {
+            "idx": 28,
+            "version": "7",
+            "when": 1792704467120,
+            "tag": "0028_seed_missing_config",
+            "breakpoints": true
+        },
+        {
+            "idx": 29,
+            "version": "7",
+            "when": 1792707395471,
+            "tag": "0029_enable_rls",
+            "breakpoints": true
+        },
+        {
+            "idx": 30,
+            "version": "7",
+            "when": 1792783986823,
+            "tag": "0030_add_newsletter_consent",
+            "breakpoints": true
         }
     ]
 }

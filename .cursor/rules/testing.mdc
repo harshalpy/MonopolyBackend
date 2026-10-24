@@ -20,4 +20,11 @@ alwaysApply: false
   then assert on `error`; an un-awaited `expect(...).rejects` passes vacuously.
 - Never put real credentials in tests; use obvious placeholders.
 
+- Tests load the committed `.env.test` (localhost URLs, throwaway local role passwords only); `tests/local-only.ts` aborts
+  the run if a database or Redis URL isn't localhost. Never weaken that guard.
+- Integration tests open pools with `testDatabases(env)` from `tests/helpers.ts`: code under test
+  gets `app` (`database_backend`) or `auth` (`database_authentication`); seeding and cleanup use
+  `owner`. Never hand the owner pool to a repository, or a missing RLS context goes unnoticed.
+  `tests/integration/rls.test.ts` covers the policies themselves.
+
 Run: `bun run test` (unit), `bun run test:integration` (needs `bun run db:up`).

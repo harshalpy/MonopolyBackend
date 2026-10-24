@@ -1,5 +1,4 @@
 import { RedisClient } from "bun";
-
 import type { Env } from "@/config/env";
 import type { Logger } from "@/lib/logger";
 import { withTimeout } from "@/lib/with-timeout";
@@ -12,11 +11,10 @@ export interface RedisHandle {
 
 export function createRedis(env: Pick<Env, "REDIS_URL">, logger: Logger): RedisHandle {
     const client = new RedisClient(env.REDIS_URL, {
-        connectionTimeout: 2_000,
+        connectionTimeout: 2000,
         enableOfflineQueue: false,
     });
     let closed = false;
-
     client.onclose = (error) => {
         if (!closed) logger.warn({ err: { message: error.message } }, "Redis connection lost");
     };
@@ -29,7 +27,7 @@ export function createRedis(env: Pick<Env, "REDIS_URL">, logger: Logger): RedisH
 
     return {
         client,
-        async ping(timeoutMs = 2_000) {
+        async ping(timeoutMs = 2000) {
             await withTimeout(pingOnce(), timeoutMs, "Redis ping");
         },
         close() {

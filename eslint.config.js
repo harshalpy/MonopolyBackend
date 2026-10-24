@@ -106,7 +106,6 @@ export default defineConfig([
             "import-x/namespace": "off",
             "import-x/no-named-as-default-member": "off",
             "import-x/no-unresolved": "off",
-
             "import-x/no-cycle": "error",
             "import-x/no-self-import": "error",
             "import-x/no-useless-path-segments": "error",
@@ -114,7 +113,107 @@ export default defineConfig([
         },
     },
     {
-        files: ["*.config.ts", "**/*.js"],
+        files: ["src/engine/**/*.ts"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: ["@/*", "!@/engine", "!@/engine/*"],
+                            message: "The engine is pure: import only from src/engine.",
+                        },
+                        {
+                            group: [
+                                "express",
+                                "drizzle-orm",
+                                "drizzle-orm/*",
+                                "pg",
+                                "bun",
+                                "better-auth",
+                                "better-auth/*",
+                                "node:*",
+                            ],
+                            message: "The engine has no I/O: no HTTP, storage, auth, or Node APIs.",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        files: ["src/**/router/**/*.ts", "src/routes/**/*.ts"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: [
+                                "**/repository/**",
+                                "@/db/*",
+                                "@/redis/*",
+                                "drizzle-orm",
+                                "drizzle-orm/*",
+                            ],
+                            message:
+                                "Routers call services; only services touch repositories and storage.",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        files: ["src/**/service/**/*.ts"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: ["express", "express/*", "**/router/**"],
+                            message: "Services know nothing about HTTP; routers adapt them.",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        files: ["src/**/repository/**/*.ts"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: ["**/router/**", "**/service/**", "express", "express/*"],
+                            message:
+                                "Repositories only store data; they never call up into services or routes.",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        files: ["src/**/*.ts"],
+        ignores: ["src/db/**"],
+        rules: {
+            "no-restricted-syntax": [
+                "error",
+                {
+                    selector:
+                        "CallExpression > MemberExpression.callee[object.name='db'][property.name=/^(select|selectDistinct|selectDistinctOn|insert|update|delete|execute|transaction)$/]",
+                    message:
+                        "Query PostgreSQL inside withUser, withSystem, or withAdmin (src/db/context.ts); see docs/RLS.md.",
+                },
+            ],
+        },
+    },
+    {
+        files: ["*.config.ts", "neon.ts", "**/*.js"],
         rules: { "import-x/no-default-export": "off" },
     },
     {
@@ -140,22 +239,25 @@ export default defineConfig([
                     order: "asc",
                     fallbackSort: { type: "alphabetical", order: "asc" },
                     internalPattern: ["^@/.+"],
-                    newlinesBetween: 1,
+                    newlinesBetween: 0,
                     groups: [
-                        ["type-builtin", "value-builtin"],
-                        ["type-external", "value-external"],
-                        ["type-internal", "value-internal"],
                         [
+                            "type-builtin",
+                            "value-builtin",
+                            "type-external",
+                            "value-external",
+                            "type-internal",
+                            "value-internal",
                             "type-parent",
                             "type-sibling",
                             "type-index",
                             "value-parent",
                             "value-sibling",
                             "value-index",
+                            "value-style",
+                            "unknown",
                         ],
-                        "value-style",
                         "side-effect-style",
-                        "unknown",
                     ],
                 },
             ],

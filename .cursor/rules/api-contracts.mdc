@@ -9,7 +9,8 @@ alwaysApply: false
 Monitoring, the Frontend, and the Application depend on these contracts; do not break them.
 
 - `GET /health` returns `{ "status": "ok" | "degraded" | "shutting_down", "database": "ok" | "error",
-"redis": "ok" | "error" }` with **200** only when both are `ok`, otherwise **503**.
+"redis": "ok" | "error", "gateway": "ok" | "error" }` with **200** only when all three are `ok`,
+  otherwise **503**. `gateway` is the WebSocket gateway's `ping()` (running, pub/sub subscribed).
   Never include error messages or hostnames in the body; failures are logged server-side.
 - Every non-2xx JSON response has exactly this shape (`ErrorResponseBody` in `src/lib/errors.ts`):
 
@@ -19,9 +20,14 @@ Monitoring, the Frontend, and the Application depend on these contracts; do not 
 
 - Raise errors with `AppError`; never `res.status(4xx).json({...})` with an ad-hoc body.
   New codes go in the `ErrorCode` union with a test for the response.
-- Application routes live under `/api/v1` (create `src/routes/v1.ts` with the first one).
+- Application routes live under `/api/v1`, mounted once from `src/routes/v1.ts`. Feature routers
+  live in `src/modules/<feature>/router/*.ts` with relative paths (see `express-architecture.mdc`).
   Breaking changes get a new version path, not an in-place edit.
-- Status codes: 400 validation, 401/403 auth, 404 missing, 409 conflict, 429 rate limited,
-  503 dependency down, 500 unexpected. JSON keys are camelCase; never return raw database rows.
+- Status codes: 400 validation, 401/403 auth, 404 missing, 409 conflict, 413 body too large,
+  415 unsupported body encoding, 422 illegal game move, 429 rate limited, 503 dependency down,
+  500 unexpected. JSON keys are camelCase; never return raw database rows. Every code is listed in
+  the README "Error codes" table.
+- Exception: Better Auth routes under `/api/v1/auth` (except `/providers`) answer with Better
+  Auth's own body, `{ "code": "…", "message": "…" }`; don't wrap or rewrite it.
 - Document each endpoint in the README "API" section in the same change, and tell the user
   which consumer repos (`Frontend`, `Application`) need updating.

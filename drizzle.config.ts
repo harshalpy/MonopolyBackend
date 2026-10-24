@@ -1,6 +1,9 @@
 import { defineConfig } from "drizzle-kit";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = (process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL)?.replace(
+    /([?&]sslmode=)(prefer|require|verify-ca)\b/,
+    "$1verify-full"
+);
 
 if (!databaseUrl) {
     throw new Error(
