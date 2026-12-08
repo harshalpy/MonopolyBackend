@@ -1,0 +1,12 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+    "entry": [
+        "src/server.ts",
+        "src/engine/index.ts",
+        "tests/**/*.test.ts",
+        "scripts/*.ts",
+        "neon.ts",
+    ],
+    "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"],
+    "drizzle": false,
+}

@@ -1,0 +1,35 @@
+---
+description: Express app structure, dependency injection, and how to add feature modules
+globs: src/**/*.ts
+alwaysApply: false
+---
+
+# Express architecture
+
+- Dependencies are passed in explicitly: `createApp({ env, logger, checkDatabase, checkRedis })`
+  and router factories like `healthRouter(deps)`. No module-level singletons for db, Redis, or
+  config, so tests inject fakes. Only `src/server.ts` constructs real clients.
+- Every external call that can hang is wrapped in `withTimeout` (see `db/client.ts`, `redis/client.ts`).
+- New dependencies with connections need a `close()` that `server.ts` calls during shutdown.
+- Feature HTTP lives in `src/modules/<feature>/router/*.ts` with **paths relative to `/api/v1`**.
+  Mount them from `src/routes/v1.ts` (one `router.use("/api/v1", api)` plus `express.json`).
+  Do not add `src/routes/v1-*.ts` for new features. Auth is special: Better Auth needs the full
+  `AUTH_BASE_PATH` (`/api/v1/auth`) on its own router.
+
+```ts
+// src/modules/rooms/router/rooms.ts
+export function roomsRouter(deps: RoomsHttpDependencies): Router {
+    const router = Router();
+    router.get("/rooms/options", async (_req, res) => {
+        res.json(await deps.rooms.options());
+    });
+    return router;
+}
+```
+
+- With the first route that accepts input, map `ZodError` to `400 VALIDATION_ERROR` in
+  `error-handler.ts` (with a test). JSON body parsing for `/api/v1` is applied once in `v1.ts`.
+- Handlers stay thin: parse input → call a service → send a response.
+- Express 5 forwards thrown errors and rejected promises to `errorHandler`; no try/catch just to
+  call `next(err)`. Keep the middleware order in `src/app.ts`: clientIp → logger → helmet → cors →
+  originCheck → /health → rateLimiter → /api/v1 → 404 → errors.

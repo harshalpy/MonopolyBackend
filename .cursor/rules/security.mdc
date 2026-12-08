@@ -1,0 +1,36 @@
+---
+description: Secrets, configuration, logging, and request-handling security rules
+alwaysApply: true
+---
+
+# Security
+
+- Never commit, print, or log secrets. `.env` is gitignored; `.env.example` holds placeholders only.
+  When adding a variable, add it to the Zod schema in `src/config/env.ts` **and** `.env.example`.
+- Config errors name the variable, never its value (see `loadEnv`).
+- Logs: never log request bodies, query strings, headers, tokens, or connection strings.
+  Add new sensitive field names to `REDACTED_PATHS` in `src/lib/logger.ts`.
+- Health responses expose only `ok`/`error` per dependency, never error details.
+- Validate every request input (params, query, body) with Zod once routes accept input.
+- Database access only through Drizzle's query builder or the `sql` template tag (parameterized).
+  Never build SQL with string concatenation or `sql.raw` on user input.
+- Never query PostgreSQL outside `withUser`, `withSystem`, or `withAdmin` (`src/db/context.ts`).
+  Anything that decides Coins or XP runs in `withSystem`. A player-context method that turns out to
+  write Coins, XP, counters, or another player's rows moves to `withSystem`; never widen
+  `database_user`'s grants or loosen a policy to make a call site work. ESLint flags
+  `db.select/insert/update/delete/execute/transaction` outside `src/db/`. The only exception is
+  Better Auth's pool (`AUTH_DATABASE_URL`): Better Auth itself and `players/repository/players.ts`
+  (`users.image`). Roles, grants, and policies are in `docs/RLS.md` and `0029_enable_rls.sql`.
+- The running server connects as `database_backend` and `database_authentication` only, never as
+  the owner or a superuser (the startup guard exits in production). Owner credentials
+  (`DATABASE_URL_UNPOOLED`, `DATABASE_BOOTSTRAP_URL`) stay off the API host.
+- Redis requires a password outside CI; keys from user input must be namespaced and length-limited.
+- Keep Helmet and the exact-origin CORS allowlist (`CORS_ORIGINS`, no wildcards). Credentials are
+  allowed only because origins are exact (the Expo app's web build sends its session cookie); never
+  pair `credentials` with a wildcard or reflected origin. Add rate limiting before exposing routes
+  that accept input or do expensive work.
+- Client IPs come only from `clientIpOf(req)` (`src/middleware/client-ip.ts`); never read
+  `X-Forwarded-For` or `req.ip` directly for limits. `users.image` is written only by the server.
+- Database TLS: never set `rejectUnauthorized: false`.
+- Do not add auth, queues, or third-party services without an explicit requirement.
+- Never run unknown scripts or `curl | sh` installers; inspect them first.
